@@ -1,0 +1,82 @@
+<?php
+
+namespace app\models;
+
+use yii\base\Model;
+use yii\data\ActiveDataProvider;
+use app\models\Article;
+
+/**
+ * ArticleSearch represents the model behind the search form of `app\models\Article`.
+ */
+class ArticleSearch extends Article
+{
+    public $category; // new attribute for category filter
+
+    /**
+     * {@inheritdoc}
+     */
+    public function rules()
+    {
+        return [
+            [['id', 'created_at', 'updated_at', 'created_by'], 'integer'],
+            [['title', 'slug', 'body', 'category'], 'safe'],
+        ];
+    }
+
+    /**
+     * {@inheritdoc}
+     */
+    public function scenarios()
+    {
+        // bypass scenarios() implementation in the parent class
+        return Model::scenarios();
+    }
+
+    /**
+     * Creates data provider instance with search query applied
+     *
+     * @param array $params
+     * @param string|null $formName Form name to be used into `->load()` method.
+     *
+     * @return ActiveDataProvider
+     */
+    public function search($params, $formName = null)
+    {
+        $query = Article::find()->orderBy(['created_at' => SORT_DESC]);
+
+        $dataProvider = new ActiveDataProvider([
+            'query' => $query,
+            'pagination' => ['pageSize' => 5], //  limit per page
+        ]);
+
+        $this->load($params, $formName);
+
+        if (!$this->validate()) {
+            return $dataProvider;
+        }
+
+        // grid filtering conditions
+        $query->andFilterWhere([
+            'id' => $this->id,
+            'created_at' => $this->created_at,
+            'updated_at' => $this->updated_at,
+            'created_by' => $this->created_by,
+        ]);
+
+        // search by text fields
+        $query->andFilterWhere([
+            'or',
+            ['like', 'title', $this->title],
+            ['like', 'body', $this->title] 
+        ]);
+
+
+        // filter by category
+        if (!empty($this->category)) {
+            $query->andFilterWhere(['category' => $this->category]);
+        }
+
+        return $dataProvider;
+    }
+}
